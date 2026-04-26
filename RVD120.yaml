@@ -1,0 +1,644 @@
+esphome:
+  name: rvd120
+  friendly_name: RVD120
+  comment: ESP32-S2 mini RVD120 only
+  on_boot: 
+    then:
+      - lambda: |-
+          id(RVD120Status).publish_state(true);
+
+# change baudrate to 19200 and ID to 5
+# default 8 data bits, 1 stop bit, even parity
+# press up and down buttons at the same time for 3s to enter settings,
+# then use up/down to change settings and confirm with the auto button
+# Bedienzeilen 171 (ID=5, Modbus active), 173 (Baudrate=4)
+
+# Beispiel um Zeit beim boot an RVD120 zu übertragen
+# https://devices.esphome.io/devices/epever_mptt_tracer_an/
+# https://devices.esphome.io/devices/genvex-nibe-alphainnotec-heat-recovery-ventilation/
+
+
+esp32:
+  board: lolin_s2_mini
+  # variant: ESP32S2
+  framework:
+    type: esp-idf
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "eAoD03WHnmzrlEoaPmafc+43zjOaKbrPSpHt7Kfhwq"
+
+ota:
+  - platform: esphome
+    password: "0dd37a227138779f778fd6335ba778"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  use_address: 192.168.1.57
+  reboot_timeout: 15min #default
+  power_save_mode: none
+  enable_on_boot: True #default
+  fast_connect: On
+  output_power: 8.5
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "RVD120 Fallback Hotspot"
+    password: ""
+
+captive_portal:
+
+time:
+- platform: homeassistant
+  id: homeassistant_time
+
+light:
+  - platform: status_led
+    name: "Status LED"
+    id: esp_status_led
+    icon: "mdi:alarm-light"
+    internal: true
+    restore_mode: ALWAYS_OFF
+    pin:
+      number: GPIO15
+      inverted: false
+
+uart:
+  id: modbus_uart
+  tx_pin: GPIO37
+  rx_pin: GPIO39
+  baud_rate: 19200
+  data_bits: 8
+  stop_bits: 1
+  parity: EVEN
+  debug:
+
+modbus:
+  - id: modbusrvd120
+    uart_id: modbus_uart
+    disable_crc: True
+
+modbus_controller:
+  - id: RVD120
+    address: 1
+    modbus_id: modbusrvd120
+    setup_priority: -20
+    update_interval: 11s # Zustände werden alle 11s abgefragt
+    allow_duplicate_commands: true
+    on_offline:
+      then:
+        - logger.log: "RVD120 goes offline!"
+        - lambda:  |-
+            id(RVD120Status).publish_state(false);
+    on_online:
+      then:
+        - logger.log: "RVD120 back online!"
+        - lambda:  |-
+            id(RVD120Status).publish_state(true);
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi Signal
+    update_interval: 1min
+    device_class: signal_strength
+    disabled_by_default: true
+    entity_category: diagnostic
+  - platform: uptime
+    name: RVD120 controller uptime
+    disabled_by_default: true
+    entity_category: diagnostic
+
+binary_sensor:
+  - platform: template
+    name: RVD120 Status
+    id: RVD120Status
+    disabled_by_default: true
+    entity_category: diagnostic
+
+# ___________________________________UHRZEIT___________________________________________________
+text_sensor:
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: RVD120 Geräte Zeit
+    icon: "mdi:calendar-clock"
+    address: 200
+    register_type: holding
+    register_count: 6
+    skip_updates: 12
+    force_new_range: true
+    lambda: return str_sprintf("20%02d-%02d-%02d %02d:%02d", data[1], data[3], data[5], data[7], data[9]);
+
+button:
+  - platform: template
+    name: RVD120 Sync date and time
+    entity_category: diagnostic
+    icon: "mdi:clock-edit-outline"
+    on_press:
+      if:
+        condition:
+          time.has_time:
+        then:
+          - lambda: |-
+                // get local time and sync to device
+                auto time = ESPTime::from_epoch_local(::time(nullptr));
+                uint16_t minute = time.minute;    // 0 - 59
+                uint16_t hour = time.hour;        // 0 - 23
+                uint16_t day = time.day_of_month; // 1 - 31
+                uint16_t month = time.month;      // 1 - 12
+                uint16_t year = time.year;        // 2009 - 2099
+                modbus_controller::ModbusController *controller = id(RVD120);
+                modbus_controller::ModbusCommandItem set_hour = modbus_controller::ModbusCommandItem::create_write_single_command(controller, 203, hour);
+                modbus_controller::ModbusCommandItem set_minute = modbus_controller::ModbusCommandItem::create_write_single_command(controller, 204, minute);
+                modbus_controller::ModbusCommandItem set_day = modbus_controller::ModbusCommandItem::create_write_single_command(controller, 202, day);
+                modbus_controller::ModbusCommandItem set_month = modbus_controller::ModbusCommandItem::create_write_single_command(controller, 201, month);
+                modbus_controller::ModbusCommandItem set_year = modbus_controller::ModbusCommandItem::create_write_single_command(controller, 200, year);
+                // commands have to be run in reversed order nested in on_data_func's because the queue_command normally exits the procedure
+                set_month.on_data_func = [=](modbus_controller::ModbusRegisterType register_type, uint16_t start_address, const std::vector<uint8_t> &data) {
+                  ESP_LOGI("ModbusLambda", "Setting year to %02d", year);
+                  controller->queue_command(set_year);
+                };
+                set_day.on_data_func = [=](modbus_controller::ModbusRegisterType register_type, uint16_t start_address, const std::vector<uint8_t> &data) {
+                  ESP_LOGI("ModbusLambda", "Setting month to %02d", month);
+                  controller->queue_command(set_month);
+                };
+                set_minute.on_data_func = [=](modbus_controller::ModbusRegisterType register_type, uint16_t start_address, const std::vector<uint8_t> &data) {
+                  ESP_LOGI("ModbusLambda", "Setting day to %02d", day);
+                  controller->queue_command(set_day);
+                };
+                set_hour.on_data_func = [=](modbus_controller::ModbusRegisterType register_type, uint16_t start_address, const std::vector<uint8_t> &data) {
+                  ESP_LOGI("ModbusLambda", "Setting minute to %02d", minute);
+                  controller->queue_command(set_minute);
+                };
+                ESP_LOGI("ModbusLambda", "Setting hour to %02d", hour);
+                controller->queue_command(set_hour);
+
+# ___________________________________ANCHORS______________________________________________________
+# Template definitions for schedule entries
+.defaults: &schedule_defaults
+  platform: modbus_controller
+  modbus_controller_id: RVD120
+  register_type: holding
+  value_type: U_WORD
+  mode: BOX
+  icon: "mdi:timer-sand-outline"
+
+.hour_default: &hour
+  <<: *schedule_defaults
+  step: 1
+  max_value: 24
+  min_value: 0
+  unit_of_measurement: "h"
+
+.minute_default: &minute
+  <<: *schedule_defaults
+  step: 10
+  max_value: 50
+  min_value: 0
+  unit_of_measurement: "min"
+
+# ____________________________________NUMBERS___________________________________________________
+number:
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 242
+    name: "BW Nennsolltemperatur"
+    register_type: holding
+    value_type: U_WORD
+    multiply: 64
+    mode: BOX
+    step: 1
+    max_value: 95
+    min_value: 8
+    device_class: temperature
+    unit_of_measurement: "°C"
+    icon: "mdi:thermometer"
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 243
+    name: "BW-Reduziert Sollwert"
+    register_type: holding
+    value_type: U_WORD
+    multiply: 64
+    mode: BOX
+    step: 1
+    max_value: 95
+    min_value: 8
+    device_class: temperature
+    unit_of_measurement: "°C"
+    icon: "mdi:thermometer-minus"
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 246
+    name: "BW Schaltdifferenz"
+    register_type: holding
+    value_type: U_WORD
+    multiply: 64
+    mode: BOX
+    step: 1
+    max_value: 20
+    min_value: 1
+    device_class: temperature_delta
+    unit_of_measurement: "K"
+    icon: "mdi:thermometer-lines"
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 249
+    name: "Legionellenfunktion Sollwert"
+    register_type: holding
+    value_type: U_WORD
+    multiply: 64
+    mode: BOX
+    step: 1
+    max_value: 95
+    min_value: 60
+    device_class: temperature_delta
+    unit_of_measurement: "°C"
+    icon: "mdi:thermometer"
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 267
+    name: "Legionellenfunktion Start Stunde"
+    register_type: holding
+    value_type: U_WORD
+    mode: BOX
+    step: 1
+    max_value: 23
+    min_value: 0
+    unit_of_measurement: "h"
+    icon: "mdi:clock-time-five"
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 268
+    name: "Legionellenfunktion Start Minute"
+    register_type: holding
+    value_type: U_WORD
+    mode: BOX
+    step: 10
+    max_value: 50
+    min_value: 0
+    unit_of_measurement: "min"
+    icon: "mdi:clock-time-five"
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    address: 270
+    name: "Legionellensollwert Verweildauer"
+    register_type: holding
+    value_type: U_WORD
+    mode: BOX
+    step: 10
+    max_value: 360
+    min_value: 10
+    unit_of_measurement: "min"
+    icon: "mdi:timer-sand"
+
+# --------------------Schaltprogramm with YAML Anchors---------------------------------------------
+# Monday (Montag) addresses 700-711
+  - <<: *hour
+    address: 700
+    name: "SP Mo 1 Start H"
+  - <<: *minute
+    address: 701
+    name: "SP Mo 1 Start M"
+  - <<: *hour
+    address: 702
+    name: "SP Mo 1 Ende H"
+  - <<: *minute
+    address: 703
+    name: "SP Mo 1 Ende M"
+  - <<: *hour
+    address: 704
+    name: "SP Mo 2 Start H"
+  - <<: *minute
+    address: 705
+    name: "SP Mo 2 Start M"
+  - <<: *hour
+    address: 706
+    name: "SP Mo 2 Ende H"
+  - <<: *minute
+    address: 707
+    name: "SP Mo 2 Ende M"
+  - <<: *hour
+    address: 708
+    name: "SP Mo 3 Start H"
+  - <<: *minute
+    address: 709
+    name: "SP Mo 3 Start M"
+  - <<: *hour
+    address: 710
+    name: "SP Mo 3 Ende H"
+  - <<: *minute
+    address: 711
+    name: "SP Mo 3 Ende M"
+
+# Tuesday (Dienstag) addresses 712-723
+  - <<: *hour
+    address: 712
+    name: "SP Di 1 Start H"
+  - <<: *minute
+    address: 713
+    name: "SP Di 1 Start M"
+  - <<: *hour
+    address: 714
+    name: "SP Di 1 Ende H"
+  - <<: *minute
+    address: 715
+    name: "SP Di 1 Ende M"
+  - <<: *hour
+    address: 716
+    name: "SP Di 2 Start H"
+  - <<: *minute
+    address: 717
+    name: "SP Di 2 Start M"
+  - <<: *hour
+    address: 718
+    name: "SP Di 2 Ende H"
+  - <<: *minute
+    address: 719
+    name: "SP Di 2 Ende M"
+  - <<: *hour
+    address: 720
+    name: "SP Di 3 Start H"
+  - <<: *minute
+    address: 721
+    name: "SP Di 3 Start M"
+  - <<: *hour
+    address: 722
+    name: "SP Di 3 Ende H"
+  - <<: *minute
+    address: 723
+    name: "SP Di 3 Ende M"
+
+# Wednesday (Mittwoch) addresses 724-735
+  - <<: *hour
+    address: 724
+    name: "SP Mi 1 Start H"
+  - <<: *minute
+    address: 725
+    name: "SP Mi 1 Start M"
+  - <<: *hour
+    address: 726
+    name: "SP Mi 1 Ende H"
+  - <<: *minute
+    address: 727
+    name: "SP Mi 1 Ende M"
+  - <<: *hour
+    address: 728
+    name: "SP Mi 2 Start H"
+  - <<: *minute
+    address: 729
+    name: "SP Mi 2 Start M"
+  - <<: *hour
+    address: 730
+    name: "SP Mi 2 Ende H"
+  - <<: *minute
+    address: 731
+    name: "SP Mi 2 Ende M"
+  - <<: *hour
+    address: 732
+    name: "SP Mi 3 Start H"
+  - <<: *minute
+    address: 733
+    name: "SP Mi 3 Start M"
+  - <<: *hour
+    address: 734
+    name: "SP Mi 3 Ende H"
+  - <<: *minute
+    address: 735
+    name: "SP Mi 3 Ende M"
+
+# Thursday (Donnerstag) addresses 736-747
+  - <<: *hour
+    address: 736
+    name: "SP Do 1 Start H"
+  - <<: *minute
+    address: 737
+    name: "SP Do 1 Start M"
+  - <<: *hour
+    address: 738
+    name: "SP Do 1 Ende H"
+  - <<: *minute
+    address: 739
+    name: "SP Do 1 Ende M"
+  - <<: *hour
+    address: 740
+    name: "SP Do 2 Start H"
+  - <<: *minute
+    address: 741
+    name: "SP Do 2 Start M"
+  - <<: *hour
+    address: 742
+    name: "SP Do 2 Ende H"
+  - <<: *minute
+    address: 743
+    name: "SP Do 2 Ende M"
+  - <<: *hour
+    address: 744
+    name: "SP Do 3 Start H"
+  - <<: *minute
+    address: 745
+    name: "SP Do 3 Start M"
+  - <<: *hour
+    address: 746
+    name: "SP Do 3 Ende H"
+  - <<: *minute
+    address: 747
+    name: "SP Do 3 Ende M"
+
+# Friday (Freitag) addresses 748-759
+  - <<: *hour
+    address: 748
+    name: "SP Fr 1 Start H"
+  - <<: *minute
+    address: 749
+    name: "SP Fr 1 Start M"
+  - <<: *hour
+    address: 750
+    name: "SP Fr 1 Ende H"
+  - <<: *minute
+    address: 751
+    name: "SP Fr 1 Ende M"
+  - <<: *hour
+    address: 752
+    name: "SP Fr 2 Start H"
+  - <<: *minute
+    address: 753
+    name: "SP Fr 2 Start M"
+  - <<: *hour
+    address: 754
+    name: "SP Fr 2 Ende H"
+  - <<: *minute
+    address: 755
+    name: "SP Fr 2 Ende M"
+  - <<: *hour
+    address: 756
+    name: "SP Fr 3 Start H"
+  - <<: *minute
+    address: 757
+    name: "SP Fr 3 Start M"
+  - <<: *hour
+    address: 758
+    name: "SP Fr 3 Ende H"
+  - <<: *minute
+    address: 759
+    name: "SP Fr 3 Ende M"
+
+# Saturday (Samstag) addresses 760-771
+  - <<: *hour
+    address: 760
+    name: "SP Sa 1 Start H"
+  - <<: *minute
+    address: 761
+    name: "SP Sa 1 Start M"
+  - <<: *hour
+    address: 762
+    name: "SP Sa 1 Ende H"
+  - <<: *minute
+    address: 763
+    name: "SP Sa 1 Ende M"
+  - <<: *hour
+    address: 764
+    name: "SP Sa 2 Start H"
+  - <<: *minute
+    address: 765
+    name: "SP Sa 2 Start M"
+  - <<: *hour
+    address: 766
+    name: "SP Sa 2 Ende H"
+  - <<: *minute
+    address: 767
+    name: "SP Sa 2 Ende M"
+  - <<: *hour
+    address: 768
+    name: "SP Sa 3 Start H"
+  - <<: *minute
+    address: 769
+    name: "SP Sa 3 Start M"
+  - <<: *hour
+    address: 770
+    name: "SP Sa 3 Ende H"
+  - <<: *minute
+    address: 771
+    name: "SP Sa 3 Ende M"
+
+# Sunday (Sonntag) addresses 772-783
+  - <<: *hour
+    address: 772
+    name: "SP So 1 Start H"
+  - <<: *minute
+    address: 773
+    name: "SP So 1 Start M"
+  - <<: *hour
+    address: 774
+    name: "SP So 1 Ende H"
+  - <<: *minute
+    address: 775
+    name: "SP So 1 Ende M"
+  - <<: *hour
+    address: 776
+    name: "SP So 2 Start H"
+  - <<: *minute
+    address: 777
+    name: "SP So 2 Start M"
+  - <<: *hour
+    address: 778
+    name: "SP So 2 Ende H"
+  - <<: *minute
+    address: 779
+    name: "SP So 2 Ende M"
+  - <<: *hour
+    address: 780
+    name: "SP So 3 Start H"
+  - <<: *minute
+    address: 781
+    name: "SP So 3 Start M"
+  - <<: *hour
+    address: 782
+    name: "SP So 3 Ende H"
+  - <<: *minute
+    address: 783
+    name: "SP So 3 Ende M"
+  
+
+# ____________________________________SELECTS___________________________________________________
+select:
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "BW Freigabe"
+    address: 244
+    value_type: U_WORD
+    optionsmap:
+      "Immer (24 h/Tag)": 0
+      "Nach Brauchwasserprogramm": 1
+      "Nach Heizprogramm": 2
+      "Nach Heizprogramm, mit Vorverlegung": 3
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "Legionellenfunktion Tag"
+    address: 247
+    value_type: U_WORD
+    optionsmap:
+      "Montag": 1
+      "Dienstag": 2
+      "Mittwoch": 3
+      "Donnerstag": 4
+      "Freitag": 5
+      "Samstag": 6
+      "Sonntag": 7
+      "Ganze Woche": 8
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "BW-vorrang"
+    address: 250
+    value_type: U_WORD
+    optionsmap:
+      "Absolut / Brauchwasser": 0
+      "Gleitend / Brauchwasser": 1
+      "Gleitend / Maximalauswahl": 2
+      "Keiner (parallel) / Brauchwasser": 3
+      "Keiner (parallel) / Maximalauswahl": 4
+
+# ____________________________________SWITCHES___________________________________________________
+switch:
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "BW Betriebszustand"
+    address: 241
+    register_type: holding
+  
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "Legionellenfunktion Status"
+    address: 248
+    register_type: holding
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "Legionellenfunktion Startpunkt Funktion"
+    address: 269
+    register_type: holding
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "Legionellensollwert verweilen Funktion"
+    address: 271
+    register_type: holding
+
+  - platform: modbus_controller
+    modbus_controller_id: RVD120
+    name: "BW Schaltprogramm speichern⁄valide"
+    address: 784
+    register_type: holding
+    icon: "mdi:save-cog-outline"
