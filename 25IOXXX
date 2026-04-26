@@ -1,0 +1,2742 @@
+# eletechsup 25IOXXX:
+# supported models: 25IOA08, 25IOB16, 25IOC32
+# example for three modules with one ESP32-S2. One 25IOB16 and two 25IOC32, all with M0 disconnected (default)
+# this example enables to use switches that send the momentary command (command 0x05) when toggled and display the state of the input
+# Output state is not configured, but an example is available as comment
+
+# Set devices to 19200 baud(using USB to TTL and Commix), (8 data bits, 1 stop bit)
+# 01 06 00 FE 00 04
+# Set devices to even parity
+# 01 06 00 FF 00 01
+# test after reboot with: 01 06 00 70 00 FF
+
+esphome:
+  name: "hausbus3"
+  friendly_name: "hausbus3"
+  comment: ESP32-S2 25IOXXX only M0 = 0
+  # platformio_options:
+  #   board_build.extra_flags:
+  #     - "-DARDUINO_USB_CDC_ON_BOOT=0"
+  on_boot: 
+    then:
+      - lambda: |-
+          id(modbus1Status).publish_state(true);
+          id(modbus2Status).publish_state(true);
+          id(modbus3Status).publish_state(true);
+
+esp32:
+  board: lolin_s2_mini
+  # variant: ESP32S2
+  framework:
+    type: esp-idf
+    # type: arduino
+
+# Enable logging
+logger:
+  # logs: 
+  #   modbus: NONE
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "eAoD03WHnmzrlEoaPmafc+43zjOaKbrPSpHt7Kfhwq"
+
+ota:
+  - platform: esphome
+    password: "0dd37a227138779f778fd6335ba778"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  use_address: 192.168.1.57
+  reboot_timeout: 15min #default
+  power_save_mode: none
+  enable_on_boot: True #default
+  fast_connect: On
+  output_power: 8.5
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Hausbus Fallback Hotspot"
+    password: ""
+
+captive_portal:
+
+substitutions:
+  # BOARD 1 (16 channels)   3s
+  name1_1: "Channel 1-1"
+  icon1_1: "mdi:lightbulb-multiple" # two lamps
+  name1_2: "Channel 1-2"
+  icon1_2: "mdi:lightbulb-group"    # three lamps
+  name1_3: "Channel 1-3"
+  icon1_3: "mdi:lightbulb-multiple"
+  name1_4: "Channel 1-4"
+  icon1_4: "mdi:lightbulb-multiple"
+  name1_5: "Channel 1-5"
+  icon1_5: "mdi:lightbulb-group"
+  name1_6: "Channel 1-6"
+  icon1_6: "mdi:lightbulb-group"
+  name1_7: "Channel 1-7"
+  icon1_7: "mdi:lightbulb-multiple"
+  name1_8: "Channel 1-8"
+  icon1_8: "mdi:lightbulb-group"
+  name1_9: "Channel 1-9"
+  icon1_9: "mdi:lightbulb-group"
+  name1_10: "Channel 1-10"
+  icon1_10: "mdi:lightbulb-multiple"
+  name1_11: "Channel 1-11"
+  icon1_11: "mdi:lightbulb-multiple"
+  name1_12: "Channel 1-12"
+  icon1_12: "mdi:lightbulb-group"
+  name1_13: "Channel 1-13"
+  icon1_13: "mdi:lightbulb-multiple"
+  name1_14: "Channel 1-14"
+  icon1_14: "mdi:lightbulb-multiple"
+  name1_15: "Channel 1-15"
+  icon1_15: "mdi:lightbulb-multiple"
+  name1_16: "Channel 1-16"
+  icon1_16: "mdi:lightbulb-multiple"
+
+  # BOARD 2 (32 channels) 2s
+  name2_1: "Channel 2-1"
+  icon2_1: "mdi:lightbulb-off"
+  name2_2: "Channel 2-2"
+  icon2_2: "mdi:microphone"
+  name2_3: "Channel 2-3"
+  icon2_3: "mdi:lightbulb-multiple"
+  name2_4: "Channel 2-4"
+  icon2_4: "mdi:lightbulb-multiple"
+  name2_5: "Channel 2-5"
+  icon2_5: "mdi:lightbulb-multiple"
+  name2_6: "Channel 2-6"
+  icon2_6: "mdi:lightbulb-multiple"
+  name2_7: "Channel 2-7"
+  icon2_7: "mdi:lightbulb-multiple"
+  name2_8: "Channel 2-8"
+  icon2_8: "mdi:lightbulb-multiple"
+  name2_9: "Channel 2-9"
+  icon2_9: "mdi:lightbulb-multiple"
+  name2_10: "Channel 2-10"
+  icon2_10: "mdi:lightbulb-group"
+  name2_11: "Channel 2-11"
+  icon2_11: "mdi:lightbulb-group"
+  name2_12: "Channel 2-12"
+  icon2_12: "mdi:lightbulb-multiple"
+  name2_13: "Channel 2-13"
+  icon2_13: "mdi:lightbulb-group"
+  name2_14: "Channel 2-14"
+  icon2_14: "mdi:lightbulb-multiple"
+  name2_15: "Channel 2-15"
+  icon2_15: "mdi:lightbulb-multiple"
+  name2_16: "Channel 2-16"
+  icon2_16: "mdi:lightbulb-multiple"
+  name2_17: "Channel 2-17"
+  icon2_17: "mdi:lightbulb-multiple"
+  name2_18: "Channel 2-18"
+  icon2_18: "mdi:lightbulb-multiple"
+  name2_19: "Channel 2-19"
+  icon2_19: "mdi:lightbulb-group"
+  name2_20: "Channel 2-20"
+  icon2_20: "mdi:lightbulb-multiple"
+  name2_21: "Channel 2-21"
+  icon2_21: "mdi:lightbulb-multiple"
+  name2_22: "Channel 2-22"
+  icon2_22: "mdi:lightbulb-group"
+  name2_23: "Channel 2-23"
+  icon2_23: "mdi:lightbulb-multiple"
+  name2_24: "Channel 2-24"
+  icon2_24: "mdi:lightbulb-group"
+  name2_25: "Channel 2-25"
+  icon2_25: "mdi:lightbulb-multiple"
+  name2_26: "Channel 2-26"
+  icon2_26: "mdi:lightbulb-group"
+  name2_27: "Channel 2-27"
+  icon2_27: "mdi:lightbulb-group"
+  name2_28: "Channel 2-28"
+  icon2_28: "mdi:lightbulb-group"
+  name2_29: "Channel 2-29"
+  icon2_29: "mdi:lightbulb-group"
+  name2_30: "Channel 2-30"
+  icon2_30: "mdi:lightbulb-multiple"
+  name2_31: "Channel 2-31"
+  icon2_31: "mdi:lightbulb-multiple"
+  name2_32: "Channel 2-32"
+  icon2_32: "mdi:lightbulb-multiple"
+
+  # BOARD 3 (32 channels) 2s
+  name3_1: "Channel 3-1"
+  icon3_1: "mdi:lightbulb-multiple"
+  name3_2: "Channel 3-2"
+  icon3_2: "mdi:lightbulb-multiple"
+  name3_3: "Channel 3-3"
+  icon3_3: "mdi:lightbulb-multiple"
+  name3_4: "Channel 3-4"
+  icon3_4: "mdi:lightbulb-multiple"
+  name3_5: "Channel 3-5"
+  icon3_5: "mdi:lightbulb-multiple"
+  name3_6: "Channel 3-6"
+  icon3_6: "mdi:lightbulb-multiple"
+  name3_7: "Channel 3-7"
+  icon3_7: "mdi:lightbulb-multiple"
+  name3_8: "Channel 3-8"
+  icon3_8: "mdi:lightbulb-multiple"
+  name3_9: "Channel 3-9"
+  icon3_9: "mdi:lightbulb-multiple"
+  name3_10: "Channel 3-10"
+  icon3_10: "mdi:lightbulb-multiple"
+  name3_11: "Channel 3-11"
+  icon3_11: "mdi:lightbulb-multiple"
+  name3_12: "Channel 3-12"
+  icon3_12: "mdi:lightbulb-multiple"
+  name3_13: "Channel 3-13"
+  icon3_13: "mdi:lightbulb-multiple"
+  name3_14: "Channel 3-14"
+  icon3_14: "mdi:lightbulb-multiple"
+  name3_15: "Channel 3-15"
+  icon3_15: "mdi:lightbulb-multiple"
+  name3_16: "Channel 3-16"
+  icon3_16: "mdi:lightbulb-group"
+  name3_17: "Channel 3-17"
+  icon3_17: "mdi:lightbulb-multiple"
+  name3_18: "Channel 3-18"
+  icon3_18: "mdi:lightbulb-multiple"
+  name3_19: "Channel 3-19"
+  icon3_19: "mdi:lightbulb-multiple"
+  name3_20: "Channel 3-20"
+  icon3_20: "mdi:lightbulb-multiple"
+  name3_21: "Channel 3-21"
+  icon3_21: "mdi:power"
+  name3_22: "Channel 3-22"
+  icon3_22: "mdi:lightbulb-multiple"
+  name3_23: "Channel 3-23"
+  icon3_23: "mdi:lightbulb-group"
+  name3_24: "Channel 3-24"
+  icon3_24: "mdi:lightbulb-multiple"
+  name3_25: "Channel 3-25"
+  icon3_25: "mdi:lightbulb-multiple"
+  name3_26: "Channel 3-26"
+  icon3_26: "mdi:lightbulb-group"
+  name3_27: "Channel 3-27"
+  icon3_27: "mdi:lightbulb-group"
+  name3_28: "Channel 3-28"
+  icon3_28: "mdi:lightbulb-multiple"
+  name3_29: "Channel 3-29"
+  icon3_29: "mdi:lightbulb-multiple"
+  name3_30: "Channel 3-30"
+  icon3_30: "mdi:lightbulb-multiple"
+  name3_31: "Channel 3-31"
+  icon3_31: "mdi:lightbulb-group"
+  name3_32: "Channel 3-32"
+  icon3_32: "mdi:lightbulb-multiple"
+
+
+light:
+  - platform: status_led
+    name: "Status LED"
+    id: esp_status_led
+    icon: "mdi:alarm-light"
+    internal: true
+    restore_mode: ALWAYS_OFF
+    pin:
+      number: GPIO15
+      inverted: false
+
+uart:
+  id: modbus_uart
+  tx_pin: GPIO37
+  rx_pin: GPIO39
+  baud_rate: 19200
+  data_bits: 8
+  stop_bits: 1
+  parity: EVEN
+  #debug: 
+
+modbus:
+  id: modbus1
+  uart_id: modbus_uart
+
+modbus_controller:
+  - id: io_board1
+    address: 1
+    modbus_id: modbus1
+    setup_priority: -100
+    update_interval: 3s
+    allow_duplicate_commands: true
+    on_offline:
+      then:
+        - logger.log: "Controller 1 goes offline!"
+        - lambda:  |-
+            id(modbus1Status).publish_state(false);
+    on_online:
+      then:
+        - logger.log: "Controller 1 back online!"
+        - lambda:  |-
+            id(modbus1Status).publish_state(true);
+  - id: io_board2
+    address: 2
+    modbus_id: modbus1
+    setup_priority: -110
+    update_interval: 2s # states are requested every 2s
+    allow_duplicate_commands: true
+    on_offline:
+      then:
+        - logger.log: "Controller 2 goes offline!"
+        - lambda:  |-
+            id(modbus2Status).publish_state(false);
+    on_online:
+      then:
+        - logger.log: "Controller 2 back online!"
+        - lambda:  |-
+            id(modbus2Status).publish_state(true);
+  - id: io_board3
+    address: 3
+    modbus_id: modbus1
+    setup_priority: -120
+    update_interval: 2s
+    allow_duplicate_commands: true
+    on_offline:
+      then:
+        - logger.log: "Controller 3 goes offline!"
+        - lambda:  |-
+            id(modbus3Status).publish_state(false);
+    on_online:
+      then:
+        - logger.log: "Controller 3 back online!"
+        - lambda:  |-
+            id(modbus3Status).publish_state(true);
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi Signal
+    update_interval: 1min
+    device_class: signal_strength
+    disabled_by_default: true
+    entity_category: diagnostic
+  - platform: uptime
+    name: Hausbus controller uptime
+    disabled_by_default: true
+    entity_category: diagnostic
+
+binary_sensor:
+  - platform: status
+    name: Hausbus controller Status
+    disabled_by_default: true
+    entity_category: diagnostic
+  - platform: template
+    name: Modbus 1 Status
+    id: modbus1Status
+    disabled_by_default: true
+    entity_category: diagnostic
+  - platform: template
+    name: Modbus 2 Status
+    id: modbus2Status
+    disabled_by_default: true
+    entity_category: diagnostic
+  - platform: template
+    name: Modbus 3 Status
+    id: modbus3Status
+    disabled_by_default: true
+    entity_category: diagnostic
+
+# Read Inputs (Digital Inputs from 25IOB16)
+  #  one register for one channel
+  # - platform: modbus_controller
+  #   modbus_controller_id: io_board1
+  #   id: in_1_1
+  #   name: "${name1_1} Input"
+  #   address: 0x0080 # up to 0x008F for 16 channels
+  #   register_type: holding
+  #   internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_1
+    name: "${name1_1} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x01
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_2
+    name: "${name1_2} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x02
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_3
+    name: "${name1_3} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x04
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_4
+    name: "${name1_4} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x08
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_5
+    name: "${name1_5} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x10
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_6
+    name: "${name1_6} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x20
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_7
+    name: "${name1_7} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x40
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_8
+    name: "${name1_8} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x80
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_9
+    name: "${name1_9} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x0100
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_10
+    name: "${name1_10} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x0200
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_11
+    name: "${name1_11} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x0400
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_12
+    name: "${name1_12} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x0800
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_13
+    name: "${name1_13} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x1000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_14
+    name: "${name1_14} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x2000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_15
+    name: "${name1_15} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x4000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board1
+    id: in_1_16
+    name: "${name1_16} Input"
+    address: 0x00C0
+    register_type: holding
+    bitmask: 0x8000
+    internal: true
+
+
+# Read Inputs Board 2 (32 Channels)
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_1
+    name: "${name2_1} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x01
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_2
+    name: "${name2_2} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x02
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_3
+    name: "${name2_3} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x04
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_4
+    name: "${name2_4} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x08
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_5
+    name: "${name2_5} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x10
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_6
+    name: "${name2_6} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x20
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_7
+    name: "${name2_7} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x40
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_8
+    name: "${name2_8} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x80
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_9
+    name: "${name2_9} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0100
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_10
+    name: "${name2_10} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0200
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_11
+    name: "${name2_11} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0400
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_12
+    name: "${name2_12} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0800
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_13
+    name: "${name2_13} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x1000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_14
+    name: "${name2_14} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x2000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_15
+    name: "${name2_15} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x4000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_16
+    name: "${name2_16} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x8000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_17
+    name: "${name2_17} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x01
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_18
+    name: "${name2_18} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x02
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_19
+    name: "${name2_19} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x04
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_20
+    name: "${name2_20} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x08
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_21
+    name: "${name2_21} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x10
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_22
+    name: "${name2_22} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x20
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_23
+    name: "${name2_23} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x40
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_24
+    name: "${name2_24} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x80
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_25
+    name: "${name2_25} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0100
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_26
+    name: "${name2_26} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0200
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_27
+    name: "${name2_27} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0400
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_28
+    name: "${name2_28} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0800
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_29
+    name: "${name2_29} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x1000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_30
+    name: "${name2_30} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x2000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_31
+    name: "${name2_31} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x4000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board2
+    id: in_2_32
+    name: "${name2_32} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x8000
+    internal: true
+
+
+# Read Inputs Board 3 (32 Channels)
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_1
+    name: "${name3_1} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x01
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_2
+    name: "${name3_2} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x02
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_3
+    name: "${name3_3} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x04
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_4
+    name: "${name3_4} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x08
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_5
+    name: "${name3_5} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x10
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_6
+    name: "${name3_6} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x20
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_7
+    name: "${name3_7} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x40
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_8
+    name: "${name3_8} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x80
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_9
+    name: "${name3_9} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0100
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_10
+    name: "${name3_10} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0200
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_11
+    name: "${name3_11} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0400
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_12
+    name: "${name3_12} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x0800
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_13
+    name: "${name3_13} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x1000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_14
+    name: "${name3_14} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x2000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_15
+    name: "${name3_15} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x4000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_16
+    name: "${name3_16} Input"
+    address: 0x0090
+    register_type: holding
+    bitmask: 0x8000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_17
+    name: "${name3_17} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x01
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_18
+    name: "${name3_18} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x02
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_19
+    name: "${name3_19} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x04
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_20
+    name: "${name3_20} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x08
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_21
+    name: "${name3_21} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x10
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_22
+    name: "${name3_22} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x20
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_23
+    name: "${name3_23} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x40
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_24
+    name: "${name3_24} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x80
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_25
+    name: "${name3_25} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0100
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_26
+    name: "${name3_26} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0200
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_27
+    name: "${name3_27} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0400
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_28
+    name: "${name3_28} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x0800
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_29
+    name: "${name3_29} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x1000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_30
+    name: "${name3_30} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x2000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_31
+    name: "${name3_31} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x4000
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: io_board3
+    id: in_3_32
+    name: "${name3_32} Input"
+    address: 0x0091
+    register_type: holding
+    bitmask: 0x8000
+    internal: true
+
+# Read Outputs (Digital Outputs from 25IOB16)
+  #  one register for one channel starting from 0x0000 like inputs
+  #  one bit for one channel
+  # - platform: modbus_controller
+  #   modbus_controller_id: io_board1
+  #   id: out_1_1
+  #   name: "${name1_1} Output"
+  #   address: 0x0070
+  #   register_type: holding
+  #   bitmask: 0x01 # up to 0x0080 for 16 channels
+
+
+# Control Outputs (Digital Outputs to 25IOB16)
+  # old switch example:
+  # switch:
+  #   - platform: modbus_controller
+  #     modbus_controller_id: io_board1
+  #     id: outcmd_1_1
+  #     name: "${name1_1} Output"
+  #     address: 0x0000
+  #     register_type: coil
+  #     internal: true
+
+script:
+  - id: write_output_momentary
+    parameters:
+      address: int
+      controller_id: modbus_controller::ModbusController*
+    then:
+      - lambda: |-
+          auto cmd = modbus_controller::ModbusCommandItem::create_write_single_command(
+            controller_id, address, 0x0500);
+          controller_id->queue_command(cmd);
+button:
+# old variant:
+  # - platform: template
+  #   id: outcmd_1_1
+  #   name: "${name1_1} Output momentary"
+  #   internal: true
+  #   on_press:
+  #     - lambda: |-
+  #           modbus_controller::ModbusController *controller = id(io_board1);
+  #           modbus_controller::ModbusCommandItem set_output = modbus_controller::ModbusCommandItem::create_write_single_command(controller, 0x0000, 0x0500);
+  #           controller->queue_command(set_output);
+# _________________________ BOARD 1 _________________________
+  - platform: template
+    id: outcmd_1_1
+    name: "${name1_1} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0000
+
+  - platform: template
+    id: outcmd_1_2
+    name: "${name1_2} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0001
+  - platform: template
+    id: outcmd_1_3
+    name: "${name1_3} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0002
+  - platform: template
+    id: outcmd_1_4
+    name: "${name1_4} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0003
+  - platform: template
+    id: outcmd_1_5
+    name: "${name1_5} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0004
+  - platform: template
+    id: outcmd_1_6
+    name: "${name1_6} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0005
+  - platform: template
+    id: outcmd_1_7
+    name: "${name1_7} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0006
+  - platform: template
+    id: outcmd_1_8
+    name: "${name1_8} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0007
+  - platform: template
+    id: outcmd_1_9
+    name: "${name1_9} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0008
+  - platform: template
+    id: outcmd_1_10
+    name: "${name1_10} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x0009
+  - platform: template
+    id: outcmd_1_11
+    name: "${name1_11} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x000A
+  - platform: template
+    id: outcmd_1_12
+    name: "${name1_12} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x000B
+  - platform: template
+    id: outcmd_1_13
+    name: "${name1_13} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x000C
+  - platform: template
+    id: outcmd_1_14
+    name: "${name1_14} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x000D
+  - platform: template
+    id: outcmd_1_15
+    name: "${name1_15} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x000E
+  - platform: template
+    id: outcmd_1_16
+    name: "${name1_16} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board1
+          address: 0x000F
+
+# _________________________ BOARD 2 _________________________
+  - platform: template
+    id: outcmd_2_1
+    name: "${name2_1} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0000
+
+  - platform: template
+    id: outcmd_2_2
+    name: "${name2_2} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0001
+  - platform: template
+    id: outcmd_2_3
+    name: "${name2_3} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0002
+  - platform: template
+    id: outcmd_2_4
+    name: "${name2_4} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0003
+  - platform: template
+    id: outcmd_2_5
+    name: "${name2_5} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0004
+  - platform: template
+    id: outcmd_2_6
+    name: "${name2_6} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0005
+  - platform: template
+    id: outcmd_2_7
+    name: "${name2_7} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0006
+  - platform: template
+    id: outcmd_2_8
+    name: "${name2_8} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0007
+  - platform: template
+    id: outcmd_2_9
+    name: "${name2_9} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0008
+  - platform: template
+    id: outcmd_2_10
+    name: "${name2_10} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0009
+  - platform: template
+    id: outcmd_2_11
+    name: "${name2_11} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x000A
+  - platform: template
+    id: outcmd_2_12
+    name: "${name2_12} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x000B
+  - platform: template
+    id: outcmd_2_13
+    name: "${name2_13} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x000C
+  - platform: template
+    id: outcmd_2_14
+    name: "${name2_14} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x000D
+  - platform: template
+    id: outcmd_2_15
+    name: "${name2_15} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x000E
+  - platform: template
+    id: outcmd_2_16
+    name: "${name2_16} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x000F
+  - platform: template
+    id: outcmd_2_17
+    name: "${name2_17} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0010
+  - platform: template
+    id: outcmd_2_18
+    name: "${name2_18} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0011
+  - platform: template
+    id: outcmd_2_19
+    name: "${name2_19} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0012
+  - platform: template
+    id: outcmd_2_20
+    name: "${name2_20} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0013
+  - platform: template
+    id: outcmd_2_21
+    name: "${name2_21} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0014
+  - platform: template
+    id: outcmd_2_22
+    name: "${name2_22} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0015
+  - platform: template
+    id: outcmd_2_23
+    name: "${name2_23} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0016
+  - platform: template
+    id: outcmd_2_24
+    name: "${name2_24} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0017
+  - platform: template
+    id: outcmd_2_25
+    name: "${name2_25} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0018
+  - platform: template
+    id: outcmd_2_26
+    name: "${name2_26} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x0019
+  - platform: template
+    id: outcmd_2_27
+    name: "${name2_27} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x001A
+  - platform: template
+    id: outcmd_2_28
+    name: "${name2_28} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x001B
+  - platform: template
+    id: outcmd_2_29
+    name: "${name2_29} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x001C
+  - platform: template
+    id: outcmd_2_30
+    name: "${name2_30} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x001D
+  - platform: template
+    id: outcmd_2_31
+    name: "${name2_31} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x001E
+  - platform: template
+    id: outcmd_2_32
+    name: "${name2_32} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board2
+          address: 0x001F
+
+
+# _________________________ BOARD 3 _________________________
+  - platform: template
+    id: outcmd_3_1
+    name: "${name3_1} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0000
+
+  - platform: template
+    id: outcmd_3_2
+    name: "${name3_2} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0001
+  - platform: template
+    id: outcmd_3_3
+    name: "${name3_3} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0002
+  - platform: template
+    id: outcmd_3_4
+    name: "${name3_4} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0003
+  - platform: template
+    id: outcmd_3_5
+    name: "${name3_5} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0004
+  - platform: template
+    id: outcmd_3_6
+    name: "${name3_6} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0005
+  - platform: template
+    id: outcmd_3_7
+    name: "${name3_7} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0006
+  - platform: template
+    id: outcmd_3_8
+    name: "${name3_8} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0007
+  - platform: template
+    id: outcmd_3_9
+    name: "${name3_9} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0008
+  - platform: template
+    id: outcmd_3_10
+    name: "${name3_10} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0009
+  - platform: template
+    id: outcmd_3_11
+    name: "${name3_11} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x000A
+  - platform: template
+    id: outcmd_3_12
+    name: "${name3_12} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x000B
+  - platform: template
+    id: outcmd_3_13
+    name: "${name3_13} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x000C
+  - platform: template
+    id: outcmd_3_14
+    name: "${name3_14} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x000D
+  - platform: template
+    id: outcmd_3_15
+    name: "${name3_15} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x000E
+  - platform: template
+    id: outcmd_3_16
+    name: "${name3_16} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x000F
+  - platform: template
+    id: outcmd_3_17
+    name: "${name3_17} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0010
+  - platform: template
+    id: outcmd_3_18
+    name: "${name3_18} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0011
+  - platform: template
+    id: outcmd_3_19
+    name: "${name3_19} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0012
+  - platform: template
+    id: outcmd_3_20
+    name: "${name3_20} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0013
+  - platform: template
+    id: outcmd_3_21
+    name: "${name3_21} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0014
+  - platform: template
+    id: outcmd_3_22
+    name: "${name3_22} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0015
+  - platform: template
+    id: outcmd_3_23
+    name: "${name3_23} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0016
+  - platform: template
+    id: outcmd_3_24
+    name: "${name3_24} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0017
+  - platform: template
+    id: outcmd_3_25
+    name: "${name3_25} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0018
+  - platform: template
+    id: outcmd_3_26
+    name: "${name3_26} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x0019
+  - platform: template
+    id: outcmd_3_27
+    name: "${name3_27} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x001A
+  - platform: template
+    id: outcmd_3_28
+    name: "${name3_28} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x001B
+  - platform: template
+    id: outcmd_3_29
+    name: "${name3_29} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x001C
+  - platform: template
+    id: outcmd_3_30
+    name: "${name3_30} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x001D
+  - platform: template
+    id: outcmd_3_31
+    name: "${name3_31} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x001E
+  - platform: template
+    id: outcmd_3_32
+    name: "${name3_32} Output momentary"
+    internal: true
+    on_press:
+      - script.execute:
+          id: write_output_momentary
+          controller_id: io_board3
+          address: 0x001F
+
+  # - platform: modbus_controller
+  #   modbus_controller_id: io_board1
+  #   id: outcmd_1_off
+  #   name: "Board 1 All Off"
+  #   address: 0x0080
+  #   register_type: holding
+  #   bitmask: 0x0000
+  #   internal: true
+switch:
+# _________________________ BOARD 1 _________________________
+  - platform: template
+    id: ch_1_1
+    name: "${name1_1}"
+    icon: "${icon1_1}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_1).state;
+    turn_on_action:
+      - button.press: outcmd_1_1
+    turn_off_action:
+      - button.press: outcmd_1_1
+  - platform: template
+    id: ch_1_2
+    name: "${name1_2}"
+    icon: "${icon1_2}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_2).state;
+    turn_on_action:
+      - button.press: outcmd_1_2
+    turn_off_action:
+      - button.press: outcmd_1_2
+  - platform: template
+    id: ch_1_3
+    name: "${name1_3}"
+    icon: "${icon1_3}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_3).state;
+    turn_on_action:
+      - button.press: outcmd_1_3
+    turn_off_action:
+      - button.press: outcmd_1_3
+  - platform: template
+    id: ch_1_4
+    name: "${name1_4}"
+    icon: "${icon1_4}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_4).state;
+    turn_on_action:
+      - button.press: outcmd_1_4
+    turn_off_action:
+      - button.press: outcmd_1_4
+  - platform: template
+    id: ch_1_5
+    name: "${name1_5}"
+    icon: "${icon1_5}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_5).state;
+    turn_on_action:
+      - button.press: outcmd_1_5
+    turn_off_action:
+      - button.press: outcmd_1_5
+  - platform: template
+    id: ch_1_6
+    name: "${name1_6}"
+    icon: "${icon1_6}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_6).state;
+    turn_on_action:
+      - button.press: outcmd_1_6
+    turn_off_action:
+      - button.press: outcmd_1_6
+  - platform: template
+    id: ch_1_7
+    name: "${name1_7}"
+    icon: "${icon1_7}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_7).state;
+    turn_on_action:
+      - button.press: outcmd_1_7
+    turn_off_action:
+      - button.press: outcmd_1_7
+  - platform: template
+    id: ch_1_8
+    name: "${name1_8}"
+    icon: "${icon1_8}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_8).state;
+    turn_on_action:
+      - button.press: outcmd_1_8
+    turn_off_action:
+      - button.press: outcmd_1_8
+  - platform: template
+    id: ch_1_9
+    name: "${name1_9}"
+    icon: "${icon1_9}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_9).state;
+    turn_on_action:
+      - button.press: outcmd_1_9
+    turn_off_action:
+      - button.press: outcmd_1_9
+  - platform: template
+    id: ch_1_10
+    name: "${name1_10}"
+    icon: "${icon1_10}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_10).state;
+    turn_on_action:
+      - button.press: outcmd_1_10
+    turn_off_action:
+      - button.press: outcmd_1_10
+  - platform: template
+    id: ch_1_11
+    name: "${name1_11}"
+    icon: "${icon1_11}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_11).state;
+    turn_on_action:
+      - button.press: outcmd_1_11
+    turn_off_action:
+      - button.press: outcmd_1_11
+  - platform: template
+    id: ch_1_12
+    name: "${name1_12}"
+    icon: "${icon1_12}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_12).state;
+    turn_on_action:
+      - button.press: outcmd_1_12
+    turn_off_action:
+      - button.press: outcmd_1_12
+  - platform: template
+    id: ch_1_13
+    name: "${name1_13}"
+    icon: "${icon1_13}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_13).state;
+    turn_on_action:
+      - button.press: outcmd_1_13
+    turn_off_action:
+      - button.press: outcmd_1_13
+  - platform: template
+    id: ch_1_14
+    name: "${name1_14}"
+    icon: "${icon1_14}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_14).state;
+    turn_on_action:
+      - button.press: outcmd_1_14
+    turn_off_action:
+      - button.press: outcmd_1_14
+  - platform: template
+    id: ch_1_15
+    name: "${name1_15}"
+    icon: "${icon1_15}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_15).state;
+    turn_on_action:
+      - button.press: outcmd_1_15
+    turn_off_action:
+      - button.press: outcmd_1_15
+  - platform: template
+    id: ch_1_16
+    name: "${name1_16}"
+    icon: "${icon1_16}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_1_16).state;
+    turn_on_action:
+      - button.press: outcmd_1_16
+    turn_off_action:
+      - button.press: outcmd_1_16
+
+# _________________________ BOARD 2 _________________________
+  - platform: template
+    id: ch_2_1
+    name: "${name2_1}"
+    icon: "${icon2_1}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_1).state;
+    turn_on_action:
+      - button.press: outcmd_2_1
+    turn_off_action:
+      - button.press: outcmd_2_1
+  - platform: template
+    id: ch_2_2
+    name: "${name2_2}"
+    icon: "${icon2_2}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_2).state;
+    turn_on_action:
+      - button.press: outcmd_2_2
+    turn_off_action:
+      - button.press: outcmd_2_2
+  - platform: template
+    id: ch_2_3
+    name: "${name2_3}"
+    icon: "${icon2_3}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_3).state;
+    turn_on_action:
+      - button.press: outcmd_2_3
+    turn_off_action:
+      - button.press: outcmd_2_3
+  - platform: template
+    id: ch_2_4
+    name: "${name2_4}"
+    icon: "${icon2_4}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_4).state;
+    turn_on_action:
+      - button.press: outcmd_2_4
+    turn_off_action:
+      - button.press: outcmd_2_4
+  - platform: template
+    id: ch_2_5
+    name: "${name2_5}"
+    icon: "${icon2_5}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_5).state;
+    turn_on_action:
+      - button.press: outcmd_2_5
+    turn_off_action:
+      - button.press: outcmd_2_5
+  - platform: template
+    id: ch_2_6
+    name: "${name2_6}"
+    icon: "${icon2_6}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_6).state;
+    turn_on_action:
+      - button.press: outcmd_2_6
+    turn_off_action:
+      - button.press: outcmd_2_6
+  - platform: template
+    id: ch_2_7
+    name: "${name2_7}"
+    icon: "${icon2_7}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_7).state;
+    turn_on_action:
+      - button.press: outcmd_2_7
+    turn_off_action:
+      - button.press: outcmd_2_7
+  - platform: template
+    id: ch_2_8
+    name: "${name2_8}"
+    icon: "${icon2_8}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_8).state;
+    turn_on_action:
+      - button.press: outcmd_2_8
+    turn_off_action:
+      - button.press: outcmd_2_8
+  - platform: template
+    id: ch_2_9
+    name: "${name2_9}"
+    icon: "${icon2_9}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_9).state;
+    turn_on_action:
+      - button.press: outcmd_2_9
+    turn_off_action:
+      - button.press: outcmd_2_9
+  - platform: template
+    id: ch_2_10
+    name: "${name2_10}"
+    icon: "${icon2_10}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_10).state;
+    turn_on_action:
+      - button.press: outcmd_2_10
+    turn_off_action:
+      - button.press: outcmd_2_10
+  - platform: template
+    id: ch_2_11
+    name: "${name2_11}"
+    icon: "${icon2_11}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_11).state;
+    turn_on_action:
+      - button.press: outcmd_2_11
+    turn_off_action:
+      - button.press: outcmd_2_11
+  - platform: template
+    id: ch_2_12
+    name: "${name2_12}"
+    icon: "${icon2_12}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_12).state;
+    turn_on_action:
+      - button.press: outcmd_2_12
+    turn_off_action:
+      - button.press: outcmd_2_12
+  - platform: template
+    id: ch_2_13
+    name: "${name2_13}"
+    icon: "${icon2_13}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_13).state;
+    turn_on_action:
+      - button.press: outcmd_2_13
+    turn_off_action:
+      - button.press: outcmd_2_13
+  - platform: template
+    id: ch_2_14
+    name: "${name2_14}"
+    icon: "${icon2_14}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_14).state;
+    turn_on_action:
+      - button.press: outcmd_2_14
+    turn_off_action:
+      - button.press: outcmd_2_14
+  - platform: template
+    id: ch_2_15
+    name: "${name2_15}"
+    icon: "${icon2_15}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_15).state;
+    turn_on_action:
+      - button.press: outcmd_2_15
+    turn_off_action:
+      - button.press: outcmd_2_15
+  - platform: template
+    id: ch_2_16
+    name: "${name2_16}"
+    icon: "${icon2_16}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_16).state;
+    turn_on_action:
+      - button.press: outcmd_2_16
+    turn_off_action:
+      - button.press: outcmd_2_16
+  - platform: template
+    id: ch_2_17
+    name: "${name2_17}"
+    icon: "${icon2_17}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_17).state;
+    turn_on_action:
+      - button.press: outcmd_2_17
+    turn_off_action:
+      - button.press: outcmd_2_17
+  - platform: template
+    id: ch_2_18
+    name: "${name2_18}"
+    icon: "${icon2_18}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_18).state;
+    turn_on_action:
+      - button.press: outcmd_2_18
+    turn_off_action:
+      - button.press: outcmd_2_18
+  - platform: template
+    id: ch_2_19
+    name: "${name2_19}"
+    icon: "${icon2_19}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_19).state;
+    turn_on_action:
+      - button.press: outcmd_2_19
+    turn_off_action:
+      - button.press: outcmd_2_19
+  - platform: template
+    id: ch_2_20
+    name: "${name2_20}"
+    icon: "${icon2_20}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_20).state;
+    turn_on_action:
+      - button.press: outcmd_2_20
+    turn_off_action:
+      - button.press: outcmd_2_20
+  - platform: template
+    id: ch_2_21
+    name: "${name2_21}"
+    icon: "${icon2_21}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_21).state;
+    turn_on_action:
+      - button.press: outcmd_2_21
+    turn_off_action:
+      - button.press: outcmd_2_21
+  - platform: template
+    id: ch_2_22
+    name: "${name2_22}"
+    icon: "${icon2_22}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_22).state;
+    turn_on_action:
+      - button.press: outcmd_2_22
+    turn_off_action:
+      - button.press: outcmd_2_22
+  - platform: template
+    id: ch_2_23
+    name: "${name2_23}"
+    icon: "${icon2_23}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_23).state;
+    turn_on_action:
+      - button.press: outcmd_2_23
+    turn_off_action:
+      - button.press: outcmd_2_23
+  - platform: template
+    id: ch_2_24
+    name: "${name2_24}"
+    icon: "${icon2_24}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_24).state;
+    turn_on_action:
+      - button.press: outcmd_2_24
+    turn_off_action:
+      - button.press: outcmd_2_24
+  - platform: template
+    id: ch_2_25
+    name: "${name2_25}"
+    icon: "${icon2_25}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_25).state;
+    turn_on_action:
+      - button.press: outcmd_2_25
+    turn_off_action:
+      - button.press: outcmd_2_25
+  - platform: template
+    id: ch_2_26
+    name: "${name2_26}"
+    icon: "${icon2_26}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_26).state;
+    turn_on_action:
+      - button.press: outcmd_2_26
+    turn_off_action:
+      - button.press: outcmd_2_26
+  - platform: template
+    id: ch_2_27
+    name: "${name2_27}"
+    icon: "${icon2_27}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_27).state;
+    turn_on_action:
+      - button.press: outcmd_2_27
+    turn_off_action:
+      - button.press: outcmd_2_27
+  - platform: template
+    id: ch_2_28
+    name: "${name2_28}"
+    icon: "${icon2_28}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_28).state;
+    turn_on_action:
+      - button.press: outcmd_2_28
+    turn_off_action:
+      - button.press: outcmd_2_28
+  - platform: template
+    id: ch_2_29
+    name: "${name2_29}"
+    icon: "${icon2_29}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_29).state;
+    turn_on_action:
+      - button.press: outcmd_2_29
+    turn_off_action:
+      - button.press: outcmd_2_29
+  - platform: template
+    id: ch_2_30
+    name: "${name2_30}"
+    icon: "${icon2_30}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_30).state;
+    turn_on_action:
+      - button.press: outcmd_2_30
+    turn_off_action:
+      - button.press: outcmd_2_30
+  - platform: template
+    id: ch_2_31
+    name: "${name2_31}"
+    icon: "${icon2_31}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_31).state;
+    turn_on_action:
+      - button.press: outcmd_2_31
+    turn_off_action:
+      - button.press: outcmd_2_31
+  - platform: template
+    id: ch_2_32
+    name: "${name2_32}"
+    icon: "${icon2_32}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_2_32).state;
+    turn_on_action:
+      - button.press: outcmd_2_32
+    turn_off_action:
+      - button.press: outcmd_2_32
+
+# _________________________ BOARD 3 _________________________
+  - platform: template
+    id: ch_3_1
+    name: "${name3_1}"
+    icon: "${icon3_1}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_1).state;
+    turn_on_action:
+      - button.press: outcmd_3_1
+    turn_off_action:
+      - button.press: outcmd_3_1
+  - platform: template
+    id: ch_3_2
+    name: "${name3_2}"
+    icon: "${icon3_2}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_2).state;
+    turn_on_action:
+      - button.press: outcmd_3_2
+    turn_off_action:
+      - button.press: outcmd_3_2
+  - platform: template
+    id: ch_3_3
+    name: "${name3_3}"
+    icon: "${icon3_3}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_3).state;
+    turn_on_action:
+      - button.press: outcmd_3_3
+    turn_off_action:
+      - button.press: outcmd_3_3
+  - platform: template
+    id: ch_3_4
+    name: "${name3_4}"
+    icon: "${icon3_4}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_4).state;
+    turn_on_action:
+      - button.press: outcmd_3_4
+    turn_off_action:
+      - button.press: outcmd_3_4
+  - platform: template
+    id: ch_3_5
+    name: "${name3_5}"
+    icon: "${icon3_5}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_5).state;
+    turn_on_action:
+      - button.press: outcmd_3_5
+    turn_off_action:
+      - button.press: outcmd_3_5
+  - platform: template
+    id: ch_3_6
+    name: "${name3_6}"
+    icon: "${icon3_6}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_6).state;
+    turn_on_action:
+      - button.press: outcmd_3_6
+    turn_off_action:
+      - button.press: outcmd_3_6
+  - platform: template
+    id: ch_3_7
+    name: "${name3_7}"
+    icon: "${icon3_7}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_7).state;
+    turn_on_action:
+      - button.press: outcmd_3_7
+    turn_off_action:
+      - button.press: outcmd_3_7
+  - platform: template
+    id: ch_3_8
+    name: "${name3_8}"
+    icon: "${icon3_8}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_8).state;
+    turn_on_action:
+      - button.press: outcmd_3_8
+    turn_off_action:
+      - button.press: outcmd_3_8
+  - platform: template
+    id: ch_3_9
+    name: "${name3_9}"
+    icon: "${icon3_9}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_9).state;
+    turn_on_action:
+      - button.press: outcmd_3_9
+    turn_off_action:
+      - button.press: outcmd_3_9
+  - platform: template
+    id: ch_3_10
+    name: "${name3_10}"
+    icon: "${icon3_10}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_10).state;
+    turn_on_action:
+      - button.press: outcmd_3_10
+    turn_off_action:
+      - button.press: outcmd_3_10
+  - platform: template
+    id: ch_3_11
+    name: "${name3_11}"
+    icon: "${icon3_11}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_11).state;
+    turn_on_action:
+      - button.press: outcmd_3_11
+    turn_off_action:
+      - button.press: outcmd_3_11
+  - platform: template
+    id: ch_3_12
+    name: "${name3_12}"
+    icon: "${icon3_12}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_12).state;
+    turn_on_action:
+      - button.press: outcmd_3_12
+    turn_off_action:
+      - button.press: outcmd_3_12
+  - platform: template
+    id: ch_3_13
+    name: "${name3_13}"
+    icon: "${icon3_13}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_13).state;
+    turn_on_action:
+      - button.press: outcmd_3_13
+    turn_off_action:
+      - button.press: outcmd_3_13
+  - platform: template
+    id: ch_3_14
+    name: "${name3_14}"
+    icon: "${icon3_14}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_14).state;
+    turn_on_action:
+      - button.press: outcmd_3_14
+    turn_off_action:
+      - button.press: outcmd_3_14
+  - platform: template
+    id: ch_3_15
+    name: "${name3_15}"
+    icon: "${icon3_15}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_15).state;
+    turn_on_action:
+      - button.press: outcmd_3_15
+    turn_off_action:
+      - button.press: outcmd_3_15
+  - platform: template
+    id: ch_3_16
+    name: "${name3_16}"
+    icon: "${icon3_16}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_16).state;
+    turn_on_action:
+      - button.press: outcmd_3_16
+    turn_off_action:
+      - button.press: outcmd_3_16
+  - platform: template
+    id: ch_3_17
+    name: "${name3_17}"
+    icon: "${icon3_17}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_17).state;
+    turn_on_action:
+      - button.press: outcmd_3_17
+    turn_off_action:
+      - button.press: outcmd_3_17
+  - platform: template
+    id: ch_3_18
+    name: "${name3_18}"
+    icon: "${icon3_18}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_18).state;
+    turn_on_action:
+      - button.press: outcmd_3_18
+    turn_off_action:
+      - button.press: outcmd_3_18
+  - platform: template
+    id: ch_3_19
+    name: "${name3_19}"
+    icon: "${icon3_19}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_19).state;
+    turn_on_action:
+      - button.press: outcmd_3_19
+    turn_off_action:
+      - button.press: outcmd_3_19
+  - platform: template
+    id: ch_3_20
+    name: "${name3_20}"
+    icon: "${icon3_20}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_20).state;
+    turn_on_action:
+      - button.press: outcmd_3_20
+    turn_off_action:
+      - button.press: outcmd_3_20
+  - platform: template
+    id: ch_3_21
+    name: "${name3_21}"
+    icon: "${icon3_21}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_21).state;
+    turn_on_action:
+      - button.press: outcmd_3_21
+    turn_off_action:
+      - button.press: outcmd_3_21
+  - platform: template
+    id: ch_3_22
+    name: "${name3_22}"
+    icon: "${icon3_22}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_22).state;
+    turn_on_action:
+      - button.press: outcmd_3_22
+    turn_off_action:
+      - button.press: outcmd_3_22
+  - platform: template
+    id: ch_3_23
+    name: "${name3_23}"
+    icon: "${icon3_23}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_23).state;
+    turn_on_action:
+      - button.press: outcmd_3_23
+    turn_off_action:
+      - button.press: outcmd_3_23
+  - platform: template
+    id: ch_3_24
+    name: "${name3_24}"
+    icon: "${icon3_24}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_24).state;
+    turn_on_action:
+      - button.press: outcmd_3_24
+    turn_off_action:
+      - button.press: outcmd_3_24
+  - platform: template
+    id: ch_3_25
+    name: "${name3_25}"
+    icon: "${icon3_25}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_25).state;
+    turn_on_action:
+      - button.press: outcmd_3_25
+    turn_off_action:
+      - button.press: outcmd_3_25
+  - platform: template
+    id: ch_3_26
+    name: "${name3_26}"
+    icon: "${icon3_26}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_26).state;
+    turn_on_action:
+      - button.press: outcmd_3_26
+    turn_off_action:
+      - button.press: outcmd_3_26
+  - platform: template
+    id: ch_3_27
+    name: "${name3_27}"
+    icon: "${icon3_27}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_27).state;
+    turn_on_action:
+      - button.press: outcmd_3_27
+    turn_off_action:
+      - button.press: outcmd_3_27
+  - platform: template
+    id: ch_3_28
+    name: "${name3_28}"
+    icon: "${icon3_28}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_28).state;
+    turn_on_action:
+      - button.press: outcmd_3_28
+    turn_off_action:
+      - button.press: outcmd_3_28
+  - platform: template
+    id: ch_3_29
+    name: "${name3_29}"
+    icon: "${icon3_29}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_29).state;
+    turn_on_action:
+      - button.press: outcmd_3_29
+    turn_off_action:
+      - button.press: outcmd_3_29
+  - platform: template
+    id: ch_3_30
+    name: "${name3_30}"
+    icon: "${icon3_30}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_30).state;
+    turn_on_action:
+      - button.press: outcmd_3_30
+    turn_off_action:
+      - button.press: outcmd_3_30
+  - platform: template
+    id: ch_3_31
+    name: "${name3_31}"
+    icon: "${icon3_31}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_31).state;
+    turn_on_action:
+      - button.press: outcmd_3_31
+    turn_off_action:
+      - button.press: outcmd_3_31
+  - platform: template
+    id: ch_3_32
+    name: "${name3_32}"
+    icon: "${icon3_32}"
+    restore_mode: DiSABLED
+    lambda: |-
+      return id(in_3_32).state;
+    turn_on_action:
+      - button.press: outcmd_3_32
+    turn_off_action:
+      - button.press: outcmd_3_32
